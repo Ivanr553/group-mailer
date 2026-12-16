@@ -2,4 +2,10 @@
 Thumbs.db
 *.log
 .env
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
 node_modules/
