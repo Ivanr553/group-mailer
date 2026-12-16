@@ -1,0 +1,570 @@
+{
+  "fileName": "Spring volunteers.xlsx",
+  "sheetsScanned": 2,
+  "emailColumn": {
+    "sheet": "Sheet1",
+    "header": "Contact Email"
+  },
+  "nameColumns": {
+    "firstName": "First Name",
+    "lastName": "Last Name"
+  },
+  "extraColumns": [
+    "shift",
+    "team"
+  ],
+  "foundCount": 52,
+  "duplicateCount": 3,
+  "members": [
+    {
+      "email": "ana@example.org",
+      "firstName": "Ana",
+      "lastName": "Diaz",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 2
+    },
+    {
+      "email": "ben.carter@example.org",
+      "firstName": "Ben",
+      "lastName": "Carter",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 3
+    },
+    {
+      "email": "chloe.nguyen@example.org",
+      "firstName": "Chloe",
+      "lastName": "Nguyen",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 4
+    },
+    {
+      "email": "david.okafor@example.org",
+      "firstName": "David",
+      "lastName": "Okafor",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 5
+    },
+    {
+      "email": "elena.rossi@example.org",
+      "firstName": "Elena",
+      "lastName": "Rossi",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 6
+    },
+    {
+      "email": "farah.khan@example.org",
+      "firstName": "Farah",
+      "lastName": "Khan",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 7
+    },
+    {
+      "email": "george.miller@example.org",
+      "firstName": "George",
+      "lastName": "Miller",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 8
+    },
+    {
+      "email": "hannah.lee@example.org",
+      "firstName": "Hannah",
+      "lastName": "Lee",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 9
+    },
+    {
+      "email": "isaac.cohen@example.org",
+      "firstName": "Isaac",
+      "lastName": "Cohen",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 10
+    },
+    {
+      "email": "julia.santos@example.org",
+      "firstName": "Julia",
+      "lastName": "Santos",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 11
+    },
+    {
+      "email": "kevin.brooks@example.org",
+      "firstName": "Kevin",
+      "lastName": "Brooks",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 12
+    },
+    {
+      "email": "laura.kim@example.org",
+      "firstName": "Laura",
+      "lastName": "Kim",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 13
+    },
+    {
+      "email": "marcus.johnson@example.org",
+      "firstName": "Marcus",
+      "lastName": "Johnson",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 15
+    },
+    {
+      "email": "nadia.haddad@example.org",
+      "firstName": "Nadia",
+      "lastName": "Haddad",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 16
+    },
+    {
+      "email": "oliver.grant@example.org",
+      "firstName": "Oliver",
+      "lastName": "Grant",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 17
+    },
+    {
+      "email": "priya.patel@example.org",
+      "firstName": "Priya",
+      "lastName": "Patel",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 18
+    },
+    {
+      "email": "quinn.murphy@example.org",
+      "firstName": "Quinn",
+      "lastName": "Murphy",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 19
+    },
+    {
+      "email": "rosa.martinez@example.org",
+      "firstName": "Rosa",
+      "lastName": "Martinez",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 21
+    },
+    {
+      "email": "samuel.park@example.org",
+      "firstName": "Samuel",
+      "lastName": "Park",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 22
+    },
+    {
+      "email": "tara.walsh@example.org",
+      "firstName": "Tara",
+      "lastName": "Walsh",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 23
+    },
+    {
+      "email": "umar.siddiqui@example.org",
+      "firstName": "Umar",
+      "lastName": "Siddiqui",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 24
+    },
+    {
+      "email": "vanessa.cruz@example.org",
+      "firstName": "Vanessa",
+      "lastName": "Cruz",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 25
+    },
+    {
+      "email": "william.chen@example.org",
+      "firstName": "William",
+      "lastName": "Chen",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 26
+    },
+    {
+      "email": "ximena.flores@example.org",
+      "firstName": "Ximena",
+      "lastName": "Flores",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 27
+    },
+    {
+      "email": "yusuf.demir@example.org",
+      "firstName": "Yusuf",
+      "lastName": "Demir",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 28
+    },
+    {
+      "email": "zoe.adams@example.org",
+      "firstName": "Zoe",
+      "lastName": "Adams",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 29
+    },
+    {
+      "email": "aaron.fischer@example.org",
+      "firstName": "Aaron",
+      "lastName": "Fischer",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 30
+    },
+    {
+      "email": "bianca.moreno@example.org",
+      "firstName": "Bianca",
+      "lastName": "Moreno",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 32
+    },
+    {
+      "email": "caleb.wright@example.org",
+      "firstName": "Caleb",
+      "lastName": "Wright",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 33
+    },
+    {
+      "email": "daniela.ortiz@example.org",
+      "firstName": "Daniela",
+      "lastName": "Ortiz",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 34
+    },
+    {
+      "email": "ethan.hughes@example.org",
+      "firstName": "Ethan",
+      "lastName": "Hughes",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 35
+    },
+    {
+      "email": "fiona.byrne@example.org",
+      "firstName": "Fiona",
+      "lastName": "Byrne",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 36
+    },
+    {
+      "email": "gabriel.silva@example.org",
+      "firstName": "Gabriel",
+      "lastName": "Silva",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 37
+    },
+    {
+      "email": "holly.turner@example.org",
+      "firstName": "Holly",
+      "lastName": "Turner",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 39
+    },
+    {
+      "email": "ivan.petrov@example.org",
+      "firstName": "Ivan",
+      "lastName": "Petrov",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 40
+    },
+    {
+      "email": "jasmine.ali@example.org",
+      "firstName": "Jasmine",
+      "lastName": "Ali",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 41
+    },
+    {
+      "email": "kofi.mensah@example.org",
+      "firstName": "Kofi",
+      "lastName": "Mensah",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 42
+    },
+    {
+      "email": "lena.vogel@example.org",
+      "firstName": "Lena",
+      "lastName": "Vogel",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 43
+    },
+    {
+      "email": "mateo.ramirez@example.org",
+      "firstName": "Mateo",
+      "lastName": "Ramirez",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 44
+    },
+    {
+      "email": "nora.sullivan@example.org",
+      "firstName": "Nora",
+      "lastName": "Sullivan",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 45
+    },
+    {
+      "email": "owen.reid@example.org",
+      "firstName": "Owen",
+      "lastName": "Reid",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 46
+    },
+    {
+      "email": "paula.costa@example.org",
+      "firstName": "Paula",
+      "lastName": "Costa",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 48
+    },
+    {
+      "email": "rafael.gomez@example.org",
+      "firstName": "Rafael",
+      "lastName": "Gomez",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 49
+    },
+    {
+      "email": "sara.lindqvist@example.org",
+      "firstName": "Sara",
+      "lastName": "Lindqvist",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Cleanup"
+      },
+      "sheet": "Sheet1",
+      "row": 50
+    },
+    {
+      "email": "thomas.baker@example.org",
+      "firstName": "Thomas",
+      "lastName": "Baker",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Setup"
+      },
+      "sheet": "Sheet1",
+      "row": 51
+    },
+    {
+      "email": "uma.iyer@example.org",
+      "firstName": "Uma",
+      "lastName": "Iyer",
+      "fields": {
+        "shift": "1 PM",
+        "team": "Greeters"
+      },
+      "sheet": "Sheet1",
+      "row": 52
+    },
+    {
+      "email": "victor.huang@example.org",
+      "firstName": "Victor",
+      "lastName": "Huang",
+      "fields": {
+        "shift": "9 AM",
+        "team": "Kitchen"
+      },
+      "sheet": "Sheet1",
+      "row": 53
+    }
+  ],
+  "invalid": [
+    {
+      "value": "maria.lopez@@example.org",
+      "sheet": "Sheet1",
+      "row": 14
+    },
+    {
+      "value": "jamal.wright(at)example",
+      "sheet": "Sheet1",
+      "row": 31
+    }
+  ],
+  "suggestedGroupName": "Spring Volunteers",
+  "groups": [
+    {
+      "id": 1,
+      "name": "Fall Volunteers",
+      "memberCount": 38,
+      "visibility": "Shared"
+    },
+    {
+      "id": 2,
+      "name": "Board Members",
+      "memberCount": 9,
+      "visibility": "Shared"
+    },
+    {
+      "id": 3,
+      "name": "Newsletter",
+      "memberCount": 212,
+      "visibility": "Personal"
+    }
+  ]
+}

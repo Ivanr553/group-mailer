@@ -1,0 +1,7 @@
+{
+  "message": "You have two volunteer groups. Which one should get this email?",
+  "groups": [
+    { "id": 4, "name": "Spring Volunteers", "memberCount": 47, "visibility": "Shared" },
+    { "id": 1, "name": "Fall Volunteers", "memberCount": 38, "visibility": "Shared" }
+  ]
+}

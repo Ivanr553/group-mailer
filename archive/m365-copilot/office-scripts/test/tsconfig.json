@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2017"],
+    "strict": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": false,
+    "noEmit": true,
+    "types": []
+  },
+  "files": ["../ScanForEmails.ts", "excelscript-stub.d.ts"]
+}

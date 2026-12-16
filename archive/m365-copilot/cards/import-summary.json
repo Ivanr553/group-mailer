@@ -1,0 +1,151 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Spreadsheet scanned",
+      "size": "Large",
+      "weight": "Bolder",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "${fileName}",
+      "isSubtle": true,
+      "wrap": true,
+      "spacing": "None"
+    },
+    {
+      "type": "Container",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "**${foundCount}** email ${if(foundCount == 1, 'address', 'addresses')} found in column **${emailColumn.header}** (${emailColumn.sheet})",
+          "wrap": true
+        },
+        {
+          "type": "TextBlock",
+          "$when": "${duplicateCount > 0}",
+          "text": "${duplicateCount} ${if(duplicateCount == 1, 'duplicate', 'duplicates')} removed",
+          "wrap": true,
+          "spacing": "Small"
+        },
+        {
+          "type": "TextBlock",
+          "$when": "${!empty(nameColumns.firstName)}",
+          "text": "First names found in column **${nameColumns.firstName}**",
+          "wrap": true,
+          "spacing": "Small"
+        },
+        {
+          "type": "TextBlock",
+          "$when": "${empty(nameColumns.firstName)}",
+          "text": "No first-name column found, so emails can't greet people by name",
+          "wrap": true,
+          "spacing": "Small"
+        },
+        {
+          "type": "TextBlock",
+          "$when": "${count(extraColumns) > 0}",
+          "text": "Other columns kept: ${join(extraColumns, ', ')}",
+          "isSubtle": true,
+          "wrap": true,
+          "spacing": "Small"
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "$when": "${count(invalid) > 0}",
+      "style": "warning",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "${count(invalid)} ${if(count(invalid) == 1, 'address needs', 'addresses need')} fixing and will be skipped",
+          "weight": "Bolder",
+          "wrap": true
+        },
+        {
+          "type": "TextBlock",
+          "$data": "${invalid}",
+          "text": "Row ${row} (${sheet}): ${value}",
+          "wrap": true,
+          "spacing": "Small"
+        }
+      ]
+    },
+    {
+      "type": "Input.Text",
+      "id": "groupName",
+      "label": "Group name",
+      "value": "${suggestedGroupName}",
+      "placeholder": "For example: Spring Volunteers",
+      "maxLength": 255,
+      "isRequired": true,
+      "errorMessage": "Give the group a name.",
+      "spacing": "Medium"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "id": "createGroup",
+      "title": "Create group with ${count(members)} ${if(count(members) == 1, 'person', 'people')}",
+      "style": "positive",
+      "data": { "action": "createGroup" }
+    },
+    {
+      "type": "Action.ShowCard",
+      "$when": "${count(groups) > 0}",
+      "title": "Add to existing group",
+      "card": {
+        "type": "AdaptiveCard",
+        "body": [
+          {
+            "type": "Input.ChoiceSet",
+            "id": "groupId",
+            "label": "Add them to",
+            "style": "compact",
+            "isRequired": true,
+            "errorMessage": "Pick a group.",
+            "placeholder": "Choose a group",
+            "choices": [
+              {
+                "$data": "${groups}",
+                "title": "${name} (${memberCount} ${if(memberCount == 1, 'person', 'people')})",
+                "value": "${string(id)}"
+              }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "type": "Action.Submit",
+            "id": "addToGroup",
+            "title": "Add ${count(members)} ${if(count(members) == 1, 'person', 'people')}",
+            "style": "positive",
+            "data": { "action": "addToGroup" }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Action.Submit",
+      "id": "reviewList",
+      "title": "Review list",
+      "associatedInputs": "none",
+      "data": { "action": "reviewList" }
+    },
+    {
+      "type": "Action.Submit",
+      "id": "cancel",
+      "title": "Cancel",
+      "associatedInputs": "none",
+      "data": { "action": "cancel" }
+    }
+  ]
+}

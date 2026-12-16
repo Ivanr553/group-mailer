@@ -1,0 +1,71 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Sent",
+      "size": "Large",
+      "weight": "Bolder",
+      "color": "Good",
+      "wrap": true
+    },
+    {
+      "type": "FactSet",
+      "spacing": "Medium",
+      "facts": [
+        {
+          "title": "Delivered",
+          "value": "${if(failedCount > 0, concat(string(sentCount), ' of ', string(sentCount + failedCount), ' people'), concat(string(sentCount), if(sentCount == 1, ' person', ' people')))}${if(empty(groupName), '', concat(' in ', groupName))}"
+        },
+        {
+          "$when": "${!empty(fromAddress)}",
+          "title": "From",
+          "value": "${fromAddress}"
+        },
+        {
+          "title": "Time",
+          "value": "{{DATE(${sentAt}, SHORT)}} at {{TIME(${sentAt})}}"
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "$when": "${failedCount > 0}",
+      "style": "attention",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "${failedCount} ${if(failedCount == 1, 'email', 'emails')} couldn't be sent",
+          "weight": "Bolder",
+          "wrap": true
+        },
+        {
+          "type": "TextBlock",
+          "$data": "${failed}",
+          "text": "${$data}",
+          "wrap": true,
+          "spacing": "None"
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "A copy of each email is in the Sent Items folder in Outlook.",
+      "isSubtle": true,
+      "size": "Small",
+      "wrap": true,
+      "spacing": "Medium"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "id": "startOver",
+      "title": "Start over",
+      "data": { "action": "startOver" }
+    }
+  ]
+}

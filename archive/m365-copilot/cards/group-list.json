@@ -1,0 +1,78 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Your groups",
+      "size": "Large",
+      "weight": "Bolder",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "$when": "${count(groups) > 0}",
+      "text": "You have ${count(groups)} ${if(count(groups) == 1, 'group', 'groups')}.",
+      "isSubtle": true,
+      "wrap": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "Container",
+      "$when": "${count(groups) == 0}",
+      "style": "emphasis",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "You don't have any groups yet.",
+          "weight": "Bolder",
+          "wrap": true
+        },
+        {
+          "type": "TextBlock",
+          "text": "Send me a spreadsheet with email addresses and I'll make one for you.",
+          "wrap": true,
+          "spacing": "Small"
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "$data": "${groups}",
+      "separator": true,
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "${name}",
+          "weight": "Bolder",
+          "wrap": true
+        },
+        {
+          "type": "TextBlock",
+          "text": "${memberCount} ${if(memberCount == 1, 'person', 'people')} · ${if(visibility == 'Personal', 'Only you', 'Shared')}",
+          "isSubtle": true,
+          "wrap": true,
+          "spacing": "None"
+        },
+        {
+          "type": "ActionSet",
+          "spacing": "Small",
+          "actions": [
+            {
+              "type": "Action.Submit",
+              "title": "Send an email",
+              "data": { "action": "sendToGroup", "groupId": "${id}" }
+            },
+            {
+              "type": "Action.Submit",
+              "title": "See members",
+              "data": { "action": "viewMembers", "groupId": "${id}" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

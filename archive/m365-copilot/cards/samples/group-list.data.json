@@ -1,0 +1,8 @@
+{
+  "groups": [
+    { "id": 4, "name": "Spring Volunteers", "memberCount": 47, "visibility": "Shared" },
+    { "id": 1, "name": "Fall Volunteers", "memberCount": 38, "visibility": "Shared" },
+    { "id": 2, "name": "Board Members", "memberCount": 9, "visibility": "Shared" },
+    { "id": 3, "name": "Newsletter", "memberCount": 212, "visibility": "Personal" }
+  ]
+}

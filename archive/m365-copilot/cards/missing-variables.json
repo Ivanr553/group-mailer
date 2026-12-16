@@ -1,0 +1,113 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "A few details are missing",
+      "size": "Large",
+      "weight": "Bolder",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "Nothing has been sent. Fill in what's missing, or send without it.",
+      "wrap": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "Container",
+      "$when": "${count(unresolvedEmailVars) > 0}",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Needed for this email",
+          "weight": "Bolder",
+          "wrap": true
+        },
+        {
+          "type": "Container",
+          "$data": "${unresolvedEmailVars}",
+          "spacing": "Small",
+          "items": [
+            {
+              "type": "Input.Text",
+              "id": "var_${$data}",
+              "label": "${toUpper(substring(replace($data, '_', ' '), 0, 1))}${substring(replace($data, '_', ' '), 1)}",
+              "placeholder": "Type the ${replace($data, '_', ' ')} for this email",
+              "isRequired": true,
+              "errorMessage": "This email needs a ${replace($data, '_', ' ')}."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Container",
+      "$when": "${count(missing) > 0}",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "Some people are missing information",
+          "weight": "Bolder",
+          "wrap": true
+        },
+        {
+          "type": "Container",
+          "$data": "${missing}",
+          "style": "warning",
+          "spacing": "Small",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "**${toUpper(substring(replace(variable, '_', ' '), 0, 1))}${substring(replace(variable, '_', ' '), 1)}** is blank for ${count} ${if(count == 1, 'person', 'people')}",
+              "wrap": true
+            },
+            {
+              "type": "TextBlock",
+              "text": "${join(take(emails, 5), ', ')}${if(count(emails) > 5, concat(' and ', string(count(emails) - 5), ' more'), '')}",
+              "isSubtle": true,
+              "size": "Small",
+              "wrap": true,
+              "spacing": "None"
+            },
+            {
+              "type": "Input.Text",
+              "id": "var_${variable}",
+              "label": "Use this for them instead (optional)",
+              "placeholder": "Leave blank to skip these people",
+              "spacing": "Small"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "id": "fillValues",
+      "title": "Use these values",
+      "style": "positive",
+      "data": { "action": "fillValues" }
+    },
+    {
+      "type": "Action.Submit",
+      "$when": "${count(missing) > 0 && count(unresolvedEmailVars) == 0}",
+      "id": "sendSkipping",
+      "title": "Send, skipping people with missing info",
+      "associatedInputs": "none",
+      "data": { "action": "sendSkipping" }
+    },
+    {
+      "type": "Action.Submit",
+      "id": "cancel",
+      "title": "Cancel",
+      "associatedInputs": "none",
+      "data": { "action": "cancel" }
+    }
+  ]
+}

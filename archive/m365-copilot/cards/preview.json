@@ -1,0 +1,83 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Ready to send",
+      "size": "Large",
+      "weight": "Bolder",
+      "wrap": true
+    },
+    {
+      "type": "FactSet",
+      "spacing": "Medium",
+      "facts": [
+        {
+          "title": "To",
+          "value": "${groupName} (${recipientCount} ${if(recipientCount == 1, 'person', 'people')})"
+        },
+        {
+          "$when": "${!empty(templateName)}",
+          "title": "Template",
+          "value": "${templateName}"
+        },
+        {
+          "title": "Subject",
+          "value": "${sampleSubject}"
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "$when": "${!empty(sampleName)}",
+      "text": "What ${sampleName} will see:",
+      "isSubtle": true,
+      "size": "Small",
+      "wrap": true,
+      "spacing": "Medium"
+    },
+    {
+      "type": "Container",
+      "style": "emphasis",
+      "spacing": "Small",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "${sampleBody}",
+          "wrap": true
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "${if(personalized == false, '', 'Each person sees their own first name. ')}Emails go out one at a time from your Outlook mailbox.",
+      "isSubtle": true,
+      "size": "Small",
+      "wrap": true,
+      "spacing": "Medium"
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "id": "send",
+      "title": "Send to ${recipientCount} ${if(recipientCount == 1, 'person', 'people')}",
+      "style": "positive",
+      "data": { "action": "send" }
+    },
+    {
+      "type": "Action.Submit",
+      "id": "edit",
+      "title": "Edit",
+      "data": { "action": "edit" }
+    },
+    {
+      "type": "Action.Submit",
+      "id": "cancel",
+      "title": "Cancel",
+      "data": { "action": "cancel" }
+    }
+  ]
+}

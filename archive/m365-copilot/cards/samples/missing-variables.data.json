@@ -1,0 +1,12 @@
+{
+  "groupName": "Spring Volunteers",
+  "recipientCount": 47,
+  "missing": [
+    {
+      "variable": "shift",
+      "count": 3,
+      "emails": ["owen.reid@example.org", "paula.costa@example.org", "victor.huang@example.org"]
+    }
+  ],
+  "unresolvedEmailVars": ["location"]
+}

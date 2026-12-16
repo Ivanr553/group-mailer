@@ -1,0 +1,59 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Which group?",
+      "size": "Large",
+      "weight": "Bolder",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "$when": "${!empty(message)}",
+      "text": "${message}",
+      "wrap": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "TextBlock",
+      "$when": "${empty(message)}",
+      "text": "Pick the group you want to email.",
+      "wrap": true,
+      "spacing": "Small"
+    },
+    {
+      "type": "Input.ChoiceSet",
+      "id": "groupId",
+      "label": "Group",
+      "style": "expanded",
+      "isRequired": true,
+      "errorMessage": "Pick a group first.",
+      "value": "${if(count(groups) == 1, string(groups[0].id), '')}",
+      "choices": [
+        {
+          "$data": "${groups}",
+          "title": "${name} (${memberCount} ${if(memberCount == 1, 'person', 'people')})",
+          "value": "${string(id)}"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "id": "pickGroup",
+      "title": "Use this group",
+      "style": "positive",
+      "data": { "action": "pickGroup" }
+    },
+    {
+      "type": "Action.Submit",
+      "id": "viewMembers",
+      "title": "See who's in it",
+      "data": { "action": "viewMembers" }
+    }
+  ]
+}
