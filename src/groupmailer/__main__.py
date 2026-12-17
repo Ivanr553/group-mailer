@@ -56,6 +56,14 @@ def smoke_test() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # AI-agent entry points; must run before argparse and never import pywebview.
+    if argv[:1] == ["mcp"]:
+        from groupmailer.agent.mcp_server import run as run_mcp
+        return run_mcp(argv[1:])
+    if argv[:1] == ["cli"]:
+        from groupmailer.agent.cli import run as run_cli
+        return run_cli(argv[1:])
     parser = argparse.ArgumentParser(prog="groupmailer", description="Group Mailer")
     parser.add_argument(
         "--browser-preview",
