@@ -81,6 +81,17 @@ Nothing is ever sent from a single click: every send shows a "Ready to send" pre
 
 There's no automatic update. To get a newer version, close Group Mailer, download `GroupMailer.exe` again (step 1), and replace the old file with the new one. Your groups and templates live in OneDrive, not in the app, so nothing is lost.
 
+## For AI tools (optional)
+
+Most people can skip this. To let an AI app (Claude Desktop, LM Studio, VS Code and others) use your groups and templates, also download **GroupMailerAgent.exe** from the same release (under **Assets**, next to GroupMailer.exe; shortcut: <https://github.com/Ivanr553/group-mailer/releases/download/latest/GroupMailerAgent.exe>).
+
+- Put it in the same folder as `GroupMailer.exe` (for example `C:\Users\<you>\Apps\`), not in the OneDrive GroupMailer data folder.
+- Don't double-click it: it has no window. The AI app starts it by itself when it needs it.
+- It uses the same data folder and the same Practice or Outlook mode as the app.
+- When you update Group Mailer, download both files again.
+
+How to connect each AI app: [docs/agents/README.md](agents/README.md).
+
 ## 7. If something goes wrong
 
 Group Mailer writes a log file on each PC:

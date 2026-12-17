@@ -143,7 +143,7 @@ Every destructive or sending action needs an explicit confirm button; nothing se
 ## Agent access: MCP, CLI, skill
 
 The same `Service` is exposed to AI agents, locally, with no server:
-- `groupmailer mcp` (also `GroupMailer.exe mcp`): a stdio MCP server (official `mcp` Python SDK, FastMCP). The AI app launches it as a child process for the session; nothing runs at startup. Tools mirror the Service API: `list_groups`, `get_group`, `create_group`, `add_members`, `remove_members`, `list_templates`, `get_template`, `save_template`, `scan_spreadsheet`, `preview_email`, `send_email`, `list_history`.
+- `groupmailer mcp` (also `GroupMailerAgent.exe mcp`): a stdio MCP server (official `mcp` Python SDK, FastMCP). The AI app launches it as a child process for the session; nothing runs at startup. Tools mirror the Service API: `list_groups`, `get_group`, `create_group`, `add_members`, `remove_members`, `list_templates`, `get_template`, `save_template`, `scan_spreadsheet`, `preview_email`, `send_email`, `list_history`.
 - `groupmailer cli <command> --json`: the same operations as a command line for agents that only run shell commands.
 - `docs/agents/SKILL.md`: a skill file teaching any agent the flows (pick group, draft, preview, get the human's approval, send) and the rules below. `docs/agents/README.md`: how to connect Claude Desktop, LM Studio, VS Code and other MCP clients on Windows and Mac.
 
@@ -155,6 +155,7 @@ Safety rules, enforced in code, not just in the docs:
 ## Release
 
 GitHub Actions on push to `main` and on tags `v*`: run tests (ubuntu or windows), build `GroupMailer.exe` with PyInstaller on `windows-latest` (onefile, windowed, bundles `ui/`), smoke-test it starts, and publish:
-- tags `v*`: a GitHub Release with `GroupMailer.exe` attached.
-- pushes to `main`: update a rolling prerelease named "Latest build" (tag `latest`) with the new exe.
+- tags `v*`: a GitHub Release with `GroupMailer.exe` and `GroupMailerAgent.exe` attached.
+- pushes to `main`: update a rolling prerelease named "Latest build" (tag `latest`) with the new exes.
+The same spec also builds `GroupMailerAgent.exe`, a console (not windowed) onefile build without pywebview for AI apps: `GroupMailerAgent.exe mcp` (the default with no arguments) and `GroupMailerAgent.exe cli ...`. A windowed exe has no console handles, so MCP's stdin/stdout can't reach `GroupMailer.exe`. CI smoke-tests it with an MCP initialize + tools/list over stdio and `cli list-groups --json`.
 The exe is unsigned in v1, so Windows SmartScreen shows "Windows protected your PC": More info, Run anyway. Document this.

@@ -21,14 +21,16 @@ others, paste it into the system prompt or project instructions.
 | From source, without the entry point | `python -m groupmailer.agent.mcp_server` | `python -m groupmailer.agent.cli <command>` |
 
 `GroupMailerAgent.exe` is the console build of Group Mailer meant for AI
-apps; keep it next to `GroupMailer.exe`. (The normal `GroupMailer.exe` is a
+apps; download it from the same GitHub release as `GroupMailer.exe` and keep
+it next to it (see [windows-install.md](../windows-install.md#for-ai-tools-optional)).
+Run with no arguments, it starts the MCP server, same as `mcp`. (The normal `GroupMailer.exe` is a
 windowed app without a console, so AI apps may not be able to talk to it.)
 From source, `groupmailer` lives in the virtual environment, for example
 `/Users/you/Projects/group-mailer/.venv/bin/groupmailer` on a Mac or
 `C:\path\to\group-mailer\.venv\Scripts\groupmailer.exe` on Windows. Use full
 paths in the configs below: AI apps don't see your shell's PATH.
 
-The examples assume the exe is at `C:\Users\you\Apps\GroupMailer\` on Windows
+The examples assume the exe is at `C:\Users\<you>\Apps\` on Windows
 and the repo is at `/Users/you/Projects/group-mailer` on a Mac. Change them to
 match your computer.
 
@@ -45,7 +47,7 @@ Windows:
 {
   "mcpServers": {
     "group-mailer": {
-      "command": "C:\\Users\\you\\Apps\\GroupMailer\\GroupMailerAgent.exe",
+      "command": "C:\\Users\\<you>\\Apps\\GroupMailerAgent.exe",
       "args": ["mcp"]
     }
   }
@@ -79,7 +81,7 @@ uses the same format as Claude Desktop:
 {
   "mcpServers": {
     "group-mailer": {
-      "command": "C:\\Users\\you\\Apps\\GroupMailer\\GroupMailerAgent.exe",
+      "command": "C:\\Users\\<you>\\Apps\\GroupMailerAgent.exe",
       "args": ["mcp"]
     }
   }
@@ -100,7 +102,7 @@ Command Palette):
   "servers": {
     "group-mailer": {
       "type": "stdio",
-      "command": "C:\\Users\\you\\Apps\\GroupMailer\\GroupMailerAgent.exe",
+      "command": "C:\\Users\\<you>\\Apps\\GroupMailerAgent.exe",
       "args": ["mcp"]
     }
   }

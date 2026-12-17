@@ -48,7 +48,7 @@ jobs:
         run: python -m pytest -q
 
   build:
-    name: Build GroupMailer.exe
+    name: Build GroupMailer.exe and GroupMailerAgent.exe
     needs: test
     runs-on: windows-latest
     steps:
@@ -69,9 +69,11 @@ jobs:
 
       - name: Build with PyInstaller
         shell: bash
+        # One spec builds both exes: GroupMailer.exe (windowed app) and
+        # GroupMailerAgent.exe (console build for AI apps: MCP and CLI).
         run: python -m PyInstaller --noconfirm --clean packaging/groupmailer.spec
 
-      - name: Smoke test
+      - name: Smoke test GroupMailer.exe
         shell: pwsh
         run: |
           $exe = "dist\GroupMailer.exe"
@@ -99,10 +101,96 @@ jobs:
           Write-Host "Exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "GroupMailer.exe --smoke-test failed (exit code $($p.ExitCode))" }
 
+      - name: Smoke test GroupMailerAgent.exe (MCP)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "dist\GroupMailerAgent.exe").Path
+          $size = (Get-Item $exe).Length
+          Write-Host ("GroupMailerAgent.exe: {0:N1} MB" -f ($size / 1MB))
+
+          $data = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-agent-data")
+          $cfg = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-agent-config")
+          $env:GROUPMAILER_DATA_FOLDER = $data.FullName
+          $env:GROUPMAILER_CONFIG_DIR = $cfg.FullName
+
+          $requests = @(
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci-smoke","version":"0"}}}'
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+          )
+
+          $psi = [System.Diagnostics.ProcessStartInfo]::new($exe, "mcp")
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $psi.StandardInputEncoding = $utf8
+          $psi.StandardOutputEncoding = $utf8
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $stderrTask = $p.StandardError.ReadToEndAsync()
+          foreach ($line in $requests) { $p.StandardInput.Write($line + "`n") }
+          $p.StandardInput.Flush()
+
+          # Read responses until the tools/list answer arrives (120 s overall:
+          # the onefile exe unpacks itself first), then close stdin to end it.
+          $deadline = [DateTime]::UtcNow.AddSeconds(120)
+          $responses = @{}
+          while (-not $responses.ContainsKey(2)) {
+            $left = [int]($deadline - [DateTime]::UtcNow).TotalMilliseconds
+            if ($left -le 0) { $p.Kill($true); throw "No tools/list response within 120 s. stderr: $($stderrTask.Result)" }
+            $read = $p.StandardOutput.ReadLineAsync()
+            if (-not $read.Wait($left)) { $p.Kill($true); throw "No tools/list response within 120 s. stderr: $($stderrTask.Result)" }
+            $line = $read.Result
+            if ($null -eq $line) { throw "Server closed stdout early (exit $($p.ExitCode)). stderr: $($stderrTask.Result)" }
+            if (-not $line.Trim()) { continue }
+            Write-Host ("<- " + $(if ($line.Length -gt 200) { $line.Substring(0, 200) + "..." } else { $line }))
+            $msg = $line | ConvertFrom-Json
+            if ($null -ne $msg.id) { $responses[[int]$msg.id] = $msg }
+          }
+          $p.StandardInput.Close()
+          if (-not $p.WaitForExit(30000)) { $p.Kill($true); throw "GroupMailerAgent.exe mcp did not exit after stdin closed" }
+          $err = $stderrTask.Result
+          if ($err) { Write-Host "stderr:"; Write-Host $err }
+          Write-Host "Exit code: $($p.ExitCode)"
+
+          $init = $responses[1]
+          if ($null -eq $init -or $null -eq $init.result) { throw "initialize returned no result: $($init | ConvertTo-Json -Depth 10 -Compress)" }
+          Write-Host "Server: $($init.result.serverInfo.name), protocol $($init.result.protocolVersion)"
+          if ($null -eq $responses[2].result) { throw "tools/list returned no result: $($responses[2] | ConvertTo-Json -Depth 10 -Compress)" }
+          $tools = @($responses[2].result.tools | ForEach-Object { $_.name })
+          Write-Host "Tools: $($tools -join ', ')"
+          foreach ($name in @("list_groups", "send_email")) {
+            if ($tools -notcontains $name) { throw "tools/list is missing $name" }
+          }
+          if ($p.ExitCode -ne 0) { throw "GroupMailerAgent.exe mcp exited with $($p.ExitCode)" }
+
+      - name: Smoke test GroupMailerAgent.exe (CLI)
+        shell: pwsh
+        run: |
+          $data = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-cli-data")
+          $cfg = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-cli-config")
+          $env:GROUPMAILER_DATA_FOLDER = $data.FullName
+          $env:GROUPMAILER_CONFIG_DIR = $cfg.FullName
+          $out = & "dist\GroupMailerAgent.exe" cli list-groups --json
+          $code = $LASTEXITCODE
+          $text = $out -join "`n"
+          Write-Host $text
+          if ($code -ne 0) { throw "cli list-groups exited with $code" }
+          $result = $text | ConvertFrom-Json
+          if ($result.ok -ne $true) { throw 'cli list-groups did not return "ok": true' }
+
       - uses: actions/upload-artifact@v7
         with:
           name: GroupMailer-exe
           path: dist/GroupMailer.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GroupMailerAgent-exe
+          path: dist/GroupMailerAgent.exe
           if-no-files-found: error
           retention-days: 30
 
@@ -125,14 +213,22 @@ jobs:
           name: GroupMailer-exe
           path: dist
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: GroupMailerAgent-exe
+          path: dist
+
       - name: Write release notes
         shell: bash
         run: |
-          ls -l dist/GroupMailer.exe
+          ls -l dist/GroupMailer.exe dist/GroupMailerAgent.exe
           {
             echo "Built from commit [\`${SHA:0:7}\`](${GITHUB_SERVER_URL}/${GH_REPO}/commit/${SHA}) on $(date -u '+%Y-%m-%d %H:%M UTC')."
             echo
-            echo "Download **GroupMailer.exe** below. Windows may show \"Windows protected your PC\": click **More info**, then **Run anyway**."
+            echo "Two files are attached below:"
+            echo
+            echo "- **GroupMailer.exe**: the Group Mailer app. This is the one most people want. Windows may show \"Windows protected your PC\": click **More info**, then **Run anyway**."
+            echo "- **GroupMailerAgent.exe**: only for connecting AI apps (Claude Desktop, LM Studio, VS Code and others). It has no window: AI apps start it themselves (MCP server or command line). Keep it next to GroupMailer.exe. See [docs/agents/README.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${SHA}/docs/agents/README.md)."
             echo
             echo "Setup help: [docs/windows-install.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${SHA}/docs/windows-install.md)"
             echo
@@ -148,7 +244,7 @@ jobs:
           # release shows today's date at the top of the Releases page.
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh api -X DELETE "repos/${GH_REPO}/git/refs/tags/latest" 2>/dev/null || true
-          gh release create latest dist/GroupMailer.exe \
+          gh release create latest dist/GroupMailer.exe dist/GroupMailerAgent.exe \
             --target "$SHA" \
             --title "Latest build" \
             --notes-file notes.md \
@@ -161,10 +257,10 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # Re-run of an existing tag: just replace the exe.
-            gh release upload "$TAG" dist/GroupMailer.exe --clobber
+            # Re-run of an existing tag: just replace the exes.
+            gh release upload "$TAG" dist/GroupMailer.exe dist/GroupMailerAgent.exe --clobber
           else
-            gh release create "$TAG" dist/GroupMailer.exe \
+            gh release create "$TAG" dist/GroupMailer.exe dist/GroupMailerAgent.exe \
               --verify-tag \
               --title "Group Mailer ${TAG}" \
               --notes "$(cat notes.md)" \
