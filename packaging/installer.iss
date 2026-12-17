@@ -133,8 +133,8 @@ end;
 function PsQuote(const S: String): String;
 begin
   Result := S;
-  StringChangeEx(Result, , '', True);
-  Result :=  + Result + ;
+  StringChangeEx(Result, '''', '''''', True);
+  Result := '''' + Result + '''';
 end;
 
 function PsParams(const Script: String): String;
