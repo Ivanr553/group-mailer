@@ -205,7 +205,28 @@ class Service:
         self.via_agent = via_agent
         self._sender_factory = sender_factory or _default_sender_factory
         self._data_folder_override = Path(data_folder).expanduser() if data_folder else None
+        self._create_default_folder()
         self.storage = FolderStorage(self.data_folder, self.computer_name)
+
+    def _create_default_folder(self) -> None:
+        """On first run, create the default GroupMailer folder (e.g. inside OneDrive).
+
+        Only the default location is created automatically, and only when its
+        parent (the OneDrive folder) exists. A folder the user chose that has
+        gone missing is left missing, so Settings can say so instead of quietly
+        starting over with an empty folder.
+        """
+        if self._data_folder_override is not None:
+            return
+        if _text(self._read_local().get("dataFolder")):
+            return
+        folder = default_data_folder()
+        if folder.is_dir() or not folder.parent.is_dir():
+            return
+        try:
+            folder.mkdir(exist_ok=True)
+        except OSError:
+            pass
 
     # -- locations and settings --------------------------------------------
 

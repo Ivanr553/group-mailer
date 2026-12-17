@@ -302,3 +302,24 @@ def test_send_guards(service: Service) -> None:
     with pytest.raises(NotFoundError):
         service.preview("missing-abc123", "Hi", "Hello", {})
     assert service.preview(empty["id"], "Hi", "Hello", {})["sample"] is None
+
+
+def test_default_folder_created_on_first_run(tmp_path, monkeypatch):
+    from groupmailer.core import service as service_mod
+
+    onedrive = tmp_path / "OneDrive"
+    onedrive.mkdir()
+    monkeypatch.setattr(service_mod, "default_data_folder", lambda: onedrive / "GroupMailer")
+    svc = service_mod.Service(config_dir=tmp_path / "cfg", computer_name="PC1")
+    status = svc.get_status()
+    assert status["dataFolderExists"] is True
+    assert (onedrive / "GroupMailer").is_dir()
+
+
+def test_default_folder_not_created_without_parent(tmp_path, monkeypatch):
+    from groupmailer.core import service as service_mod
+
+    missing_parent = tmp_path / "NoOneDrive" / "GroupMailer"
+    monkeypatch.setattr(service_mod, "default_data_folder", lambda: missing_parent)
+    service_mod.Service(config_dir=tmp_path / "cfg", computer_name="PC1")
+    assert not missing_parent.exists()
