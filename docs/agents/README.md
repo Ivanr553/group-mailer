@@ -16,13 +16,15 @@ others, paste it into the system prompt or project instructions.
 
 | Where | MCP server | Command line |
 | --- | --- | --- |
-| Windows, downloaded app | `GroupMailerAgent.exe mcp` | `GroupMailerAgent.exe cli <command>` |
+| Windows, installed app | `GroupMailerAgent.exe mcp` | `GroupMailerAgent.exe cli <command>` |
 | From source (Mac or Windows) | `groupmailer mcp` | `groupmailer cli <command>` |
 | From source, without the entry point | `python -m groupmailer.agent.mcp_server` | `python -m groupmailer.agent.cli <command>` |
 
 `GroupMailerAgent.exe` is the console build of Group Mailer meant for AI
-apps; download it from the same GitHub release as `GroupMailer.exe` and keep
-it next to it (see [windows-install.md](../windows-install.md#for-ai-tools-optional)).
+apps. The Group Mailer installer (`GroupMailer-Setup.exe`) puts it next to the
+app, at `%LOCALAPPDATA%\Programs\Group Mailer\GroupMailerAgent.exe`, that is
+`C:\Users\<you>\AppData\Local\Programs\Group Mailer\GroupMailerAgent.exe`
+(see [windows-install.md](../windows-install.md#for-ai-tools-optional)).
 Run with no arguments, it starts the MCP server, same as `mcp`. (The normal `GroupMailer.exe` is a
 windowed app without a console, so AI apps may not be able to talk to it.)
 From source, `groupmailer` lives in the virtual environment, for example
@@ -30,8 +32,9 @@ From source, `groupmailer` lives in the virtual environment, for example
 `C:\path\to\group-mailer\.venv\Scripts\groupmailer.exe` on Windows. Use full
 paths in the configs below: AI apps don't see your shell's PATH.
 
-The examples assume the exe is at `C:\Users\<you>\Apps\` on Windows
-and the repo is at `/Users/you/Projects/group-mailer` on a Mac. Change them to
+The examples assume Group Mailer is installed in the usual place on Windows
+(replace `<you>` with your Windows user name; AI apps don't expand
+`%LOCALAPPDATA%`) and the repo is at `/Users/you/Projects/group-mailer` on a Mac. Change them to
 match your computer.
 
 ## Claude Desktop
@@ -47,7 +50,7 @@ Windows:
 {
   "mcpServers": {
     "group-mailer": {
-      "command": "C:\\Users\\<you>\\Apps\\GroupMailerAgent.exe",
+      "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Group Mailer\\GroupMailerAgent.exe",
       "args": ["mcp"]
     }
   }
@@ -81,7 +84,7 @@ uses the same format as Claude Desktop:
 {
   "mcpServers": {
     "group-mailer": {
-      "command": "C:\\Users\\<you>\\Apps\\GroupMailerAgent.exe",
+      "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Group Mailer\\GroupMailerAgent.exe",
       "args": ["mcp"]
     }
   }
@@ -102,7 +105,7 @@ Command Palette):
   "servers": {
     "group-mailer": {
       "type": "stdio",
-      "command": "C:\\Users\\<you>\\Apps\\GroupMailerAgent.exe",
+      "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Group Mailer\\GroupMailerAgent.exe",
       "args": ["mcp"]
     }
   }
@@ -183,10 +186,13 @@ Settings > Sending and choose "Outlook on this PC"; agents can't switch it.
 
 - **The AI app says the server failed to start:** check the path in the
   config (double backslashes in JSON on Windows), then run the same command in
-  a terminal: `GroupMailerAgent.exe mcp` should wait silently for input
+  a terminal: `& "$env:LOCALAPPDATA\Programs\Group Mailer\GroupMailerAgent.exe" mcp`
+  in PowerShell should wait silently for input
   (Ctrl+C to stop). Errors appear on screen.
-- **The first call is slow on Windows:** the single-file exe unpacks itself
-  on each start, which can take a few seconds.
+- **Windows blocks it from the OneDrive folder** ("access denied", or
+  "Unauthorized changes blocked" naming `GroupMailerAgent.exe`): allow it
+  through ransomware protection, see
+  [windows-install.md](../windows-install.md#if-windows-blocks-group-mailer-from-saving-to-onedrive).
 - **"That group couldn't be found":** the AI app may be using another data
   folder. Group Mailer uses the folder chosen in the app's Settings on this
   computer (by default your OneDrive `GroupMailer` folder).

@@ -4,7 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "groupmailer"
-version = "1.0.0"
+# The version lives in src/groupmailer/__init__.py (__version__); the exes and
+# the installer read it from there too.
+dynamic = ["version"]
 description = "Manage email groups, import them from Excel, and send templated emails."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,6 +29,9 @@ groupmailer = "groupmailer.__main__:main"
 [tool.setuptools]
 package-dir = { "" = "src" }
 include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "groupmailer.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

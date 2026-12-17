@@ -48,9 +48,12 @@ jobs:
         run: python -m pytest -q
 
   build:
-    name: Build GroupMailer.exe and GroupMailerAgent.exe
+    name: Build GroupMailer-Setup.exe
     needs: test
     runs-on: windows-latest
+    env:
+      # Pinned so the bootloader we compile matches a known PyInstaller release.
+      PYINSTALLER_VERSION: "6.22.3"
     steps:
       - uses: actions/checkout@v7
 
@@ -65,30 +68,75 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
-          python -m pip list
+
+      - name: Install PyInstaller with a bootloader compiled here
+        shell: pwsh
+        # The prebuilt PyInstaller bootloader is shared by countless programs
+        # (including malware), so antivirus heuristics flag it on sight. Building
+        # it from source with this runner's MSVC gives a bootloader binary of our
+        # own. The sdist ships prebuilt bootloaders too, so
+        # PYINSTALLER_COMPILE_BOOTLOADER=1 is what forces the compile.
+        # If compiling fails, fall back to the prebuilt wheel with a warning, so
+        # a release still goes out.
+        run: |
+          $sdistDir = Join-Path $env:RUNNER_TEMP "pyinstaller-sdist"
+          python -m pip download --no-deps --no-binary :all: "pyinstaller==$env:PYINSTALLER_VERSION" -d $sdistDir
+          if ($LASTEXITCODE -ne 0) { throw "Could not download the PyInstaller sdist" }
+          $sdist = (Get-ChildItem $sdistDir -Filter "pyinstaller-*.tar.gz" | Select-Object -First 1).FullName
+          tar -xzf $sdist -C $sdistDir
+          $prebuilt = Get-ChildItem $sdistDir -Recurse -Filter "runw.exe" | Where-Object { $_.DirectoryName -like "*Windows-64bit-intel" } | Select-Object -First 1
+
+          $env:PYINSTALLER_COMPILE_BOOTLOADER = "1"
+          python -m pip install -v --no-deps --force-reinstall --no-cache-dir $sdist *> (Join-Path $env:RUNNER_TEMP "pyinstaller-build.log")
+          $compiled = $LASTEXITCODE -eq 0
+          Remove-Item Env:PYINSTALLER_COMPILE_BOOTLOADER
+          if (-not $compiled) {
+            Get-Content (Join-Path $env:RUNNER_TEMP "pyinstaller-build.log") -Tail 60 | Write-Host
+            Write-Host "::warning::Compiling the PyInstaller bootloader failed; using the prebuilt one (more antivirus false positives). See the log above."
+            python -m pip install --no-deps --force-reinstall "pyinstaller==$env:PYINSTALLER_VERSION"
+            if ($LASTEXITCODE -ne 0) { throw "Could not install PyInstaller" }
+          }
+
+          $pyiHome = python -c "import os, PyInstaller; print(os.path.dirname(PyInstaller.__file__))"
+          $installed = Join-Path $pyiHome "bootloader\Windows-64bit-intel\runw.exe"
+          $a = (Get-FileHash $installed).Hash
+          $b = if ($prebuilt) { (Get-FileHash $prebuilt.FullName).Hash } else { "(not found in sdist)" }
+          Write-Host "PyInstaller $(python -m PyInstaller --version)"
+          Write-Host "Installed runw.exe: $a"
+          Write-Host "Prebuilt runw.exe:  $b"
+          if ($compiled) {
+            if ($a -eq $b) { throw "The bootloader was not recompiled (it matches the prebuilt one)" }
+            Write-Host "Using a bootloader compiled on this runner."
+          }
 
       - name: Build with PyInstaller
         shell: bash
-        # One spec builds both exes: GroupMailer.exe (windowed app) and
-        # GroupMailerAgent.exe (console build for AI apps: MCP and CLI).
+        # One spec builds one folder, dist/GroupMailer, with both exes:
+        # GroupMailer.exe (windowed app) and GroupMailerAgent.exe (console build
+        # for AI apps: MCP and CLI), sharing dist/GroupMailer/_internal.
         run: python -m PyInstaller --noconfirm --clean packaging/groupmailer.spec
+
+      - name: Check the build folder
+        shell: pwsh
+        run: |
+          foreach ($name in @("GroupMailer.exe", "GroupMailerAgent.exe")) {
+            $exe = "dist\GroupMailer\$name"
+            if (-not (Test-Path $exe)) { throw "$exe was not built" }
+            $info = (Get-Item $exe).VersionInfo
+            Write-Host ("{0}: {1:N1} MB, version {2}, {3} / {4}" -f $name, ((Get-Item $exe).Length / 1MB), $info.FileVersion, $info.CompanyName, $info.FileDescription)
+            if ($info.ProductName -ne "Group Mailer") { throw "$name has no version resource (ProductName '$($info.ProductName)')" }
+          }
+          $size = (Get-ChildItem "dist\GroupMailer" -Recurse -File | Measure-Object Length -Sum).Sum
+          Write-Host ("dist\GroupMailer: {0:N1} MB" -f ($size / 1MB))
+          if ($size -lt 20MB) { throw "dist\GroupMailer is suspiciously small ($size bytes)" }
 
       - name: Smoke test GroupMailer.exe
         shell: pwsh
         run: |
-          $exe = "dist\GroupMailer.exe"
-          if (-not (Test-Path $exe)) { throw "$exe was not built" }
-          $size = (Get-Item $exe).Length
-          Write-Host ("GroupMailer.exe: {0:N1} MB" -f ($size / 1MB))
-          if ($size -lt 5MB) { throw "GroupMailer.exe is suspiciously small ($size bytes)" }
-
-          # Run the exe with --smoke-test once __main__.py supports it: the app imports
-          # everything, resolves its UI folder and exits 0 without opening a window.
-          # A windowed exe has no console, so it reports through GROUPMAILER_SMOKE_LOG.
-          if (-not (Select-String -Path "src\groupmailer\__main__.py" -Pattern "--smoke-test" -SimpleMatch -Quiet)) {
-            Write-Host "::warning::__main__.py has no --smoke-test flag yet; only checked that the exe exists."
-            exit 0
-          }
+          # The app imports everything, resolves its UI folder and exits 0 without
+          # opening a window. A windowed exe has no console, so it reports through
+          # GROUPMAILER_SMOKE_LOG.
+          $exe = "dist\GroupMailer\GroupMailer.exe"
           $log = Join-Path $env:RUNNER_TEMP "groupmailer-smoke.txt"
           $env:GROUPMAILER_SMOKE_LOG = $log
           $p = Start-Process -FilePath $exe -ArgumentList "--smoke-test" -PassThru
@@ -104,9 +152,7 @@ jobs:
       - name: Smoke test GroupMailerAgent.exe (MCP)
         shell: pwsh
         run: |
-          $exe = (Resolve-Path "dist\GroupMailerAgent.exe").Path
-          $size = (Get-Item $exe).Length
-          Write-Host ("GroupMailerAgent.exe: {0:N1} MB" -f ($size / 1MB))
+          $exe = (Resolve-Path "dist\GroupMailer\GroupMailerAgent.exe").Path
 
           $data = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-agent-data")
           $cfg = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-agent-config")
@@ -132,8 +178,8 @@ jobs:
           foreach ($line in $requests) { $p.StandardInput.Write($line + "`n") }
           $p.StandardInput.Flush()
 
-          # Read responses until the tools/list answer arrives (120 s overall:
-          # the onefile exe unpacks itself first), then close stdin to end it.
+          # Read responses until the tools/list answer arrives (120 s overall),
+          # then close stdin to end it.
           $deadline = [DateTime]::UtcNow.AddSeconds(120)
           $responses = @{}
           while (-not $responses.ContainsKey(2)) {
@@ -172,7 +218,7 @@ jobs:
           $cfg = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP "gm-cli-config")
           $env:GROUPMAILER_DATA_FOLDER = $data.FullName
           $env:GROUPMAILER_CONFIG_DIR = $cfg.FullName
-          $out = & "dist\GroupMailerAgent.exe" cli list-groups --json
+          $out = & "dist\GroupMailer\GroupMailerAgent.exe" cli list-groups --json
           $code = $LASTEXITCODE
           $text = $out -join "`n"
           Write-Host $text
@@ -180,17 +226,71 @@ jobs:
           $result = $text | ConvertFrom-Json
           if ($result.ok -ne $true) { throw 'cli list-groups did not return "ok": true' }
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: GroupMailer-exe
-          path: dist/GroupMailer.exe
-          if-no-files-found: error
-          retention-days: 30
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            Write-Host "Inno Setup not found on the runner; installing it with Chocolatey."
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed" }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          $version = python packaging/make_version_info.py --print-version
+          $numeric = python packaging/make_version_info.py --print-numeric
+          Write-Host "Group Mailer $version ($numeric)"
+          & $iscc "/DAppVersion=$version" "/DAppVersionNumeric=$numeric" "packaging\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          $setup = Get-Item "dist\GroupMailer-Setup.exe"
+          Write-Host ("GroupMailer-Setup.exe: {0:N1} MB, version {1}" -f ($setup.Length / 1MB), $setup.VersionInfo.ProductVersion)
+
+      - name: Smoke test the installer (install, run, uninstall)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "gm-install"
+          $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{084E16D8-4BC7-4370-A820-F91854C8E142}_is1"
+          $setupLog = Join-Path $env:RUNNER_TEMP "gm-setup.log"
+          $p = Start-Process -FilePath "dist\GroupMailer-Setup.exe" -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=`"$dir`"", "/LOG=`"$setupLog`"") -PassThru -Wait
+          Write-Host "Setup exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { if (Test-Path $setupLog) { Get-Content $setupLog | Write-Host }; throw "Setup failed (exit code $($p.ExitCode))" }
+          foreach ($name in @("GroupMailer.exe", "GroupMailerAgent.exe", "unins000.exe")) {
+            if (-not (Test-Path (Join-Path $dir $name))) { throw "$name is missing from the install folder" }
+          }
+          if (-not (Test-Path $uninstKey)) { throw "No Apps & features entry at $uninstKey" }
+          # The "allowcfa" task (Controlled folder access) is on by default; in a
+          # silent install it only checks, without asking for admin rights.
+          $cfaLines = Select-String -Path $setupLog -Pattern "Controlled folder access" -SimpleMatch
+          if (-not $cfaLines) { throw "The Controlled folder access check didn't run (nothing in the setup log)" }
+          $cfaLines | ForEach-Object { Write-Host $_.Line }
+          $entry = Get-ItemProperty $uninstKey
+          Write-Host "Apps & features: $($entry.DisplayName) $($entry.DisplayVersion) by $($entry.Publisher)"
+          $startMenu = Join-Path ([Environment]::GetFolderPath("Programs")) "Group Mailer.lnk"
+          if (-not (Test-Path $startMenu)) { throw "No Start menu shortcut at $startMenu" }
+
+          $log = Join-Path $env:RUNNER_TEMP "groupmailer-installed-smoke.txt"
+          $env:GROUPMAILER_SMOKE_LOG = $log
+          $app = Start-Process -FilePath (Join-Path $dir "GroupMailer.exe") -ArgumentList "--smoke-test" -PassThru
+          $null = $app.Handle
+          if (-not $app.WaitForExit(120000)) { $app.Kill($true); throw "Installed GroupMailer.exe --smoke-test did not exit within 120 s" }
+          if (Test-Path $log) { Get-Content $log | Write-Host }
+          if ($app.ExitCode -ne 0) { throw "Installed GroupMailer.exe --smoke-test failed (exit code $($app.ExitCode))" }
+
+          # The uninstaller hands off to a copy of itself in %TEMP% and returns
+          # early, so wait for the files and the Apps & features entry to go.
+          $u = Start-Process -FilePath (Join-Path $dir "unins000.exe") -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -PassThru -Wait
+          Write-Host "Uninstaller exit code: $($u.ExitCode)"
+          $deadline = [DateTime]::UtcNow.AddSeconds(120)
+          while ((Test-Path (Join-Path $dir "GroupMailer.exe")) -or (Test-Path $uninstKey)) {
+            if ([DateTime]::UtcNow -gt $deadline) { throw "Uninstall did not finish within 120 s" }
+            Start-Sleep -Seconds 2
+          }
+          if (Test-Path $startMenu) { throw "Start menu shortcut is still there after uninstall" }
+          Write-Host "Installed, ran and uninstalled cleanly."
 
       - uses: actions/upload-artifact@v7
         with:
-          name: GroupMailerAgent-exe
-          path: dist/GroupMailerAgent.exe
+          name: GroupMailer-Setup
+          path: dist/GroupMailer-Setup.exe
           if-no-files-found: error
           retention-days: 30
 
@@ -210,25 +310,21 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: GroupMailer-exe
-          path: dist
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: GroupMailerAgent-exe
+          name: GroupMailer-Setup
           path: dist
 
       - name: Write release notes
         shell: bash
         run: |
-          ls -l dist/GroupMailer.exe dist/GroupMailerAgent.exe
+          ls -l dist/GroupMailer-Setup.exe
           {
             echo "Built from commit [\`${SHA:0:7}\`](${GITHUB_SERVER_URL}/${GH_REPO}/commit/${SHA}) on $(date -u '+%Y-%m-%d %H:%M UTC')."
             echo
-            echo "Two files are attached below:"
+            echo "**Download GroupMailer-Setup.exe** below and run it. It installs Group Mailer for you only (no administrator password needed) and adds it to the Start menu. Windows may show \"Windows protected your PC\": click **More info**, then **Run anyway**."
             echo
-            echo "- **GroupMailer.exe**: the Group Mailer app. This is the one most people want. Windows may show \"Windows protected your PC\": click **More info**, then **Run anyway**."
-            echo "- **GroupMailerAgent.exe**: only for connecting AI apps (Claude Desktop, LM Studio, VS Code and others). It has no window: AI apps start it themselves (MCP server or command line). Keep it next to GroupMailer.exe. See [docs/agents/README.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${SHA}/docs/agents/README.md)."
+            echo "To update, run the newest GroupMailer-Setup.exe; your groups and templates are kept. To remove Group Mailer, use Settings > Apps > Installed apps."
+            echo
+            echo "For AI apps (Claude Desktop, LM Studio, VS Code and others): GroupMailerAgent.exe is installed next to GroupMailer.exe, in %LOCALAPPDATA%\\Programs\\Group Mailer. See [docs/agents/README.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${SHA}/docs/agents/README.md)."
             echo
             echo "Setup help: [docs/windows-install.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${SHA}/docs/windows-install.md)"
             echo
@@ -241,10 +337,11 @@ jobs:
         shell: bash
         run: |
           # Recreate instead of editing, so the tag points at this commit and the
-          # release shows today's date at the top of the Releases page.
+          # release shows today's date at the top of the Releases page. This also
+          # drops assets from older builds (the former single-file exes).
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh api -X DELETE "repos/${GH_REPO}/git/refs/tags/latest" 2>/dev/null || true
-          gh release create latest dist/GroupMailer.exe dist/GroupMailerAgent.exe \
+          gh release create latest dist/GroupMailer-Setup.exe \
             --target "$SHA" \
             --title "Latest build" \
             --notes-file notes.md \
@@ -257,10 +354,10 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # Re-run of an existing tag: just replace the exes.
-            gh release upload "$TAG" dist/GroupMailer.exe dist/GroupMailerAgent.exe --clobber
+            # Re-run of an existing tag: just replace the installer.
+            gh release upload "$TAG" dist/GroupMailer-Setup.exe --clobber
           else
-            gh release create "$TAG" dist/GroupMailer.exe dist/GroupMailerAgent.exe \
+            gh release create "$TAG" dist/GroupMailer-Setup.exe \
               --verify-tag \
               --title "Group Mailer ${TAG}" \
               --notes "$(cat notes.md)" \

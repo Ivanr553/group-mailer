@@ -1,16 +1,23 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller spec for two onefile exes:
+# PyInstaller spec for one folder ("onedir") holding two exes:
 #   GroupMailer.exe       the windowed app (pywebview UI).
 #   GroupMailerAgent.exe  a console build for AI apps: `mcp` (stdio MCP server,
 #                         the default with no arguments) and `cli <command>`.
-#                         No pywebview/pythonnet, so it's smaller.
+#                         It never imports pywebview/pythonnet.
+# Both exes share one _internal folder (Python runtime, DLLs, UI files), and
+# packaging/installer.iss turns the folder into GroupMailer-Setup.exe.
 #
 # Build from the repo root, with the project installed (pip install -e ".[dev]"):
 #
 #     pyinstaller --noconfirm --clean packaging/groupmailer.spec
 #
-# Output: dist/GroupMailer.exe and dist/GroupMailerAgent.exe (no .exe suffix on
-# macOS, for local checks only).
+# Output: dist/GroupMailer/ containing GroupMailer.exe, GroupMailerAgent.exe and
+# _internal/ (no .exe suffix on macOS, for local checks only).
+#
+# Why onedir and not onefile: a onefile exe unpacks a Python runtime into %TEMP%
+# and runs it, which is exactly what antivirus heuristics look for; Windows
+# Defender flagged the onefile GroupMailer.exe. A normal installed folder with
+# a version resource looks like any other app.
 #
 # Notes:
 # - pywebview ships its own PyInstaller hook (webview/__pyinstaller, plus one in
@@ -21,6 +28,11 @@
 #   backend is imported inside a function in webview.guilib, and win32com is
 #   only imported lazily by the Outlook sender.
 # - UPX is off: UPX-packed exes trigger far more antivirus false positives.
+# - Each exe gets a Windows version resource (Properties > Details), generated
+#   into the work folder from groupmailer.__version__ by make_version_info.py.
+# - Sharing one COLLECT: each exe embeds its own Python modules (PYZ), so the
+#   agent still never loads pywebview; only binaries/data files are shared, and
+#   both Analyses run on the same Python, so same-named files are identical.
 
 import os
 import sys
@@ -32,6 +44,20 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, os.pardir))  # noqa: F821 (SPECPAT
 SRC = os.path.join(ROOT, "src")
 UI_DIR = os.path.join(SRC, "groupmailer", "ui")
 ICON = os.path.join(SPECPATH, "groupmailer.ico")  # noqa: F821
+
+sys.path.insert(0, SPECPATH)  # noqa: F821
+import make_version_info  # noqa: E402  (packaging/make_version_info.py)
+
+GUI_VERSION_FILE = make_version_info.write_version_file(
+    os.path.join(workpath, "version-GroupMailer.txt"),  # noqa: F821 (workpath is set by PyInstaller)
+    "GroupMailer",
+    "Group Mailer",
+)
+AGENT_VERSION_FILE = make_version_info.write_version_file(
+    os.path.join(workpath, "version-GroupMailerAgent.txt"),  # noqa: F821
+    "GroupMailerAgent",
+    "Group Mailer for AI apps (MCP server and command line)",
+)
 
 if not os.path.isfile(os.path.join(UI_DIR, "index.html")):
     raise SystemExit(f"groupmailer.spec: UI assets not found at {UI_DIR} (expected index.html)")
@@ -88,15 +114,13 @@ pyz = PYZ(a.pure)  # noqa: F821
 exe = EXE(  # noqa: F821
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,  # onedir: binaries and datas go to COLLECT below
     name="GroupMailer",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -104,6 +128,7 @@ exe = EXE(  # noqa: F821
     codesign_identity=None,
     entitlements_file=None,
     icon=ICON if os.path.isfile(ICON) else None,
+    version=GUI_VERSION_FILE,
 )
 
 
@@ -163,15 +188,13 @@ agent_pyz = PYZ(agent_a.pure)  # noqa: F821
 agent_exe = EXE(  # noqa: F821
     agent_pyz,
     agent_a.scripts,
-    agent_a.binaries,
-    agent_a.datas,
     [],
+    exclude_binaries=True,
     name="GroupMailerAgent",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    runtime_tmpdir=None,
     console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -179,4 +202,24 @@ agent_exe = EXE(  # noqa: F821
     codesign_identity=None,
     entitlements_file=None,
     icon=ICON if os.path.isfile(ICON) else None,
+    version=AGENT_VERSION_FILE,
+)
+
+
+# ---------------------------------------------------------------------------
+# One folder, both exes: dist/GroupMailer/{GroupMailer.exe, GroupMailerAgent.exe,
+# _internal/}. COLLECT drops duplicate destination names, so files both builds
+# need (python3xx.dll, base_library.zip, ...) are stored once.
+
+coll = COLLECT(  # noqa: F821
+    exe,
+    a.binaries,
+    a.datas,
+    agent_exe,
+    agent_a.binaries,
+    agent_a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="GroupMailer",
 )
