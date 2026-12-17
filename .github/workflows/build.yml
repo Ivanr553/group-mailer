@@ -1,0 +1,173 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+# One run per branch/tag at a time. Runs are never cancelled midway, so a release
+# step can't be interrupted between deleting and recreating "Latest build";
+# GitHub keeps only the newest waiting run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        shell: bash
+        run: python -m pytest -q
+
+  build:
+    name: Build GroupMailer.exe
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip list
+
+      - name: Build with PyInstaller
+        shell: bash
+        run: python -m PyInstaller --noconfirm --clean packaging/groupmailer.spec
+
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $exe = "dist\GroupMailer.exe"
+          if (-not (Test-Path $exe)) { throw "$exe was not built" }
+          $size = (Get-Item $exe).Length
+          Write-Host ("GroupMailer.exe: {0:N1} MB" -f ($size / 1MB))
+          if ($size -lt 5MB) { throw "GroupMailer.exe is suspiciously small ($size bytes)" }
+
+          # Run the exe with --smoke-test once __main__.py supports it: the app imports
+          # everything, resolves its UI folder and exits 0 without opening a window.
+          # A windowed exe has no console, so it reports through GROUPMAILER_SMOKE_LOG.
+          if (-not (Select-String -Path "src\groupmailer\__main__.py" -Pattern "--smoke-test" -SimpleMatch -Quiet)) {
+            Write-Host "::warning::__main__.py has no --smoke-test flag yet; only checked that the exe exists."
+            exit 0
+          }
+          $log = Join-Path $env:RUNNER_TEMP "groupmailer-smoke.txt"
+          $env:GROUPMAILER_SMOKE_LOG = $log
+          $p = Start-Process -FilePath $exe -ArgumentList "--smoke-test" -PassThru
+          $null = $p.Handle  # keeps ExitCode readable after the process ends
+          if (-not $p.WaitForExit(120000)) {
+            $p.Kill($true)
+            throw "GroupMailer.exe --smoke-test did not exit within 120 s"
+          }
+          if (Test-Path $log) { Get-Content $log | Write-Host }
+          Write-Host "Exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "GroupMailer.exe --smoke-test failed (exit code $($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GroupMailer-exe
+          path: dist/GroupMailer.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish release
+    needs: build
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: GroupMailer-exe
+          path: dist
+
+      - name: Write release notes
+        shell: bash
+        run: |
+          ls -l dist/GroupMailer.exe
+          {
+            echo "Built from commit [\`${SHA:0:7}\`](${GITHUB_SERVER_URL}/${GH_REPO}/commit/${SHA}) on $(date -u '+%Y-%m-%d %H:%M UTC')."
+            echo
+            echo "Download **GroupMailer.exe** below. Windows may show \"Windows protected your PC\": click **More info**, then **Run anyway**."
+            echo
+            echo "Setup help: [docs/windows-install.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${SHA}/docs/windows-install.md)"
+            echo
+            echo "Build log: ${GITHUB_SERVER_URL}/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}"
+          } > notes.md
+          cat notes.md
+
+      - name: Update rolling "Latest build" prerelease
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          # Recreate instead of editing, so the tag points at this commit and the
+          # release shows today's date at the top of the Releases page.
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh api -X DELETE "repos/${GH_REPO}/git/refs/tags/latest" 2>/dev/null || true
+          gh release create latest dist/GroupMailer.exe \
+            --target "$SHA" \
+            --title "Latest build" \
+            --notes-file notes.md \
+            --prerelease \
+            --latest=false
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Re-run of an existing tag: just replace the exe.
+            gh release upload "$TAG" dist/GroupMailer.exe --clobber
+          else
+            gh release create "$TAG" dist/GroupMailer.exe \
+              --verify-tag \
+              --title "Group Mailer ${TAG}" \
+              --notes "$(cat notes.md)" \
+              --generate-notes \
+              --latest
+          fi

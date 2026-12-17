@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Group Mailer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <nav class="sidebar" aria-label="Main">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Zm2.2-.4 6.8 5.1 6.8-5.1a1 1 0 0 0-.3-.1h-13l-.3.1ZM19 8.1l-6.4 4.8a1 1 0 0 1-1.2 0L5 8.1v9.4c0 .3.2.5.5.5h13c.3 0 .5-.2.5-.5V8.1Z"/></svg>
+        <span>Group Mailer</span>
+      </div>
+      <ul class="nav-list">
+        <li><a href="#home" data-nav="home">Home</a></li>
+        <li><a href="#send" data-nav="send">Send an email</a></li>
+        <li><a href="#groups" data-nav="groups">Groups</a></li>
+        <li><a href="#import" data-nav="import">Import spreadsheet</a></li>
+        <li><a href="#templates" data-nav="templates">Templates</a></li>
+        <li><a href="#history" data-nav="history">History</a></li>
+        <li><a href="#settings" data-nav="settings">Settings</a></li>
+      </ul>
+      <div class="sidebar-foot" id="sidebar-foot"></div>
+    </nav>
+    <div class="content">
+      <div id="banners"></div>
+      <main id="main" tabindex="-1">
+        <p class="loading">Loading…</p>
+      </main>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="mock-api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

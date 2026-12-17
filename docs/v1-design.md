@@ -53,9 +53,9 @@ GroupMailer/
   templates/<id>.json
   sends/<yyyymmdd-hhmmss>-<id>.json
   outbox/<send id>/<n>-<email>.eml     (dry run only)
-  settings.json                        (shared settings: signature, default sender mode)
+  settings.json                        (shared settings: signature, from name)
 ```
-Per-computer settings (chosen data folder) live in the user config dir (`%APPDATA%\GroupMailer\local.json`, `~/Library/Application Support/GroupMailer/local.json` on Mac).
+Per-computer settings (chosen data folder and `senderMode`, since Outlook is installed per PC) live in the user config dir (`%APPDATA%\GroupMailer\local.json`, `~/Library/Application Support/GroupMailer/local.json` on Mac).
 
 - Ids: slug of the name + `-` + 6 random lowercase alphanumerics, e.g. `spring-volunteers-k3x9qa`.
 - Group file: `{"id","name","createdAt","updatedAt","updatedBy","version":int,"members":[{"email","firstName","lastName","fields":{}}]}`. Emails lowercased, trimmed, unique per group. `updatedBy` = computer name.
@@ -139,6 +139,18 @@ Screens (left sidebar: Home, Send an email, Groups, Import spreadsheet, Template
 Every destructive or sending action needs an explicit confirm button; nothing sends from a single click on a list.
 
 `mock-api.js`: when `window.pywebview` is absent (opened in a plain browser), install an in-memory fake API with sample data so the UI can be developed and screenshotted without Python.
+
+## Agent access: MCP, CLI, skill
+
+The same `Service` is exposed to AI agents, locally, with no server:
+- `groupmailer mcp` (also `GroupMailer.exe mcp`): a stdio MCP server (official `mcp` Python SDK, FastMCP). The AI app launches it as a child process for the session; nothing runs at startup. Tools mirror the Service API: `list_groups`, `get_group`, `create_group`, `add_members`, `remove_members`, `list_templates`, `get_template`, `save_template`, `scan_spreadsheet`, `preview_email`, `send_email`, `list_history`.
+- `groupmailer cli <command> --json`: the same operations as a command line for agents that only run shell commands.
+- `docs/agents/SKILL.md`: a skill file teaching any agent the flows (pick group, draft, preview, get the human's approval, send) and the rules below. `docs/agents/README.md`: how to connect Claude Desktop, LM Studio, VS Code and other MCP clients on Windows and Mac.
+
+Safety rules, enforced in code, not just in the docs:
+- `send_email` requires a `preview_id` returned by `preview_email` for the exact same group, subject, body and variables, created in the last 15 minutes, and `confirm: true`. Any change requires a new preview.
+- Agents can't change the sender mode. Whatever the app's settings say (practice mode by default) applies.
+- Every send through MCP or CLI is logged with `sentBy` = `"<computer> via agent"`.
 
 ## Release
 
