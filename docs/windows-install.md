@@ -11,14 +11,13 @@ You need:
 
 ## 1. Download GroupMailer.exe
 
-1. Open your web browser and go to <https://github.com>. Click **Sign in** and sign in with your GitHub account. The project is private, so you must sign in first, or the next page will say "404 This is not the web page you are looking for".
-2. Go to the project's Releases page: <https://github.com/Ivanr553/group-mailer/releases>
-3. Find the entry called **Latest build** (it has an orange "Pre-release" label; that just means it's the newest version, built automatically). If you see an entry with a version number like **v1.0.0** marked **Latest**, you can use that one instead.
-4. Under **Assets**, click **GroupMailer.exe**. Your browser downloads it.
+1. Open your web browser and go to the project's Releases page: <https://github.com/Ivanr553/group-mailer/releases>
+2. Find the entry called **Latest build** (it has an orange "Pre-release" label; that just means it's the newest version, built automatically). If you see an entry with a version number like **v1.0.0** marked **Latest**, you can use that one instead.
+3. Under **Assets**, click **GroupMailer.exe**. Your browser downloads it.
 
-   Shortcut, once you're signed in: <https://github.com/Ivanr553/group-mailer/releases/download/latest/GroupMailer.exe> downloads the newest build directly.
+   Shortcut: <https://github.com/Ivanr553/group-mailer/releases/download/latest/GroupMailer.exe> downloads the newest build directly.
 
-5. If the browser warns that the file "isn't commonly downloaded" (Microsoft Edge does this), click the **...** next to the warning, then **Keep**. If it asks again, click **Show more**, then **Keep anyway**.
+4. If the browser warns that the file "isn't commonly downloaded" (Microsoft Edge does this), click the **...** next to the warning, then **Keep**. If it asks again, click **Show more**, then **Keep anyway**.
 
 ## 2. Put it somewhere handy
 
